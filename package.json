@@ -1,0 +1,18 @@
+{
+  "name": "neko-otoshi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "色つきの猫が机の上のドット絵を端から落としていく、スマホ向けパズルゲーム(Cloudflare Workers の静的アセット)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0",
+    "deploy": "wrangler deploy",
+    "test:e2e": "playwright test",
+    "check": "npm run test:e2e",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "wrangler": "^4.156.0"
+  }
+}

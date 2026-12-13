@@ -1,0 +1,37 @@
+# PR と main へのプッシュのたびに、画面のテスト(npm run check)を走らせる
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# 同じ PR に続けてプッシュしたら、古い実行は止める
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run check -- --forbid-only
+      # 落ちたときの画面の記録。npx playwright show-trace <zip> で見る
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

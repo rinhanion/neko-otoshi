@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "neko-otoshi",
+  "compatibility_date": "2026-10-01",
+  // サーバーの処理は無く、public/ をそのまま静的アセットとして配信する
+  "assets": {
+    "directory": "./public"
+  }
+}

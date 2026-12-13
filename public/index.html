@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ねこおとし</title>
+<meta name="description" content="色つきの猫が、机の上のドット絵を端から落としていくパズルゲーム">
+<meta name="theme-color" content="#262f52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ねこおとし">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a mischievous cosy puzzle
+   IDEA cats knocking things off the edge of a table: only what sits on an edge can be pushed off
+   PICTURE the tabletop itself, a pixel picture of toy cubes, coloured cats hopping around its rim and swatting cubes over the side
+   COLOUR dusky wallpaper blue ground, honey wood table, cream cushions for the waiting slots, the picture's own colours as working colours
+   TYPE Mochiy Pop One for titles + M PLUS Rounded 1c
+   LAYOUT one screen: header, table, five cushions, cat-block columns at the thumb */
+:root{color-scheme:dark;--bg:#34406b;--bg2:#262f52;--ink:#fff8ee;--mute:#c4cbe6;--wood:#c98a4b;--woodHi:#e8b375;--slot:#1f2746;--cush:#4a5688;--go:#ffcf3f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg2);color:var(--ink);font:16px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;max-width:520px;margin:0 auto;display:grid;grid-template-rows:auto auto auto 1fr;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(16px,env(safe-area-inset-left,0px));background:repeating-linear-gradient(90deg,#ffffff07 0 22px,transparent 22px 44px),linear-gradient(var(--bg),var(--bg2))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:400 24px "Mochiy Pop One",sans-serif;margin:0;line-height:1.1;text-align:center}
+h1 small{display:block;font:800 13px "M PLUS Rounded 1c",sans-serif;color:var(--mute)}
+.hb{min-width:60px;min-height:44px;border-radius:12px;border:0;background:var(--cush);color:var(--ink);font:800 14px "M PLUS Rounded 1c",sans-serif;cursor:pointer;box-shadow:0 3px 0 #0003}
+.hb:disabled{opacity:.4}
+#boardw{justify-self:center;width:min(100%,38svh,370px);aspect-ratio:1;border-radius:18px;padding:14px;background:linear-gradient(160deg,var(--woodHi),var(--wood));box-shadow:inset 0 -5px 0 #0003,0 8px 0 #6b4322,0 14px 20px #0005}
+#board{width:100%;height:100%;display:block;border-radius:6px}
+#slots{display:grid;gap:6px;margin-top:6px}
+.slot{height:64px;border-radius:50% 50% 14px 14px/30% 30% 14px 14px;background:var(--slot);box-shadow:inset 0 3px 0 #0004;display:grid;place-items:end center;padding:0 5px 6px}
+#cols{display:grid;gap:8px;align-content:start;overflow:hidden;padding-top:8px}
+.col{display:grid;gap:16px;align-content:start}
+.more{text-align:center;font-size:13px;font-weight:800;color:var(--mute);margin-top:-6px}
+.blk{position:relative;width:100%;height:48px;border:0;border-radius:12px;padding:0;cursor:pointer;background:var(--c);color:#fff;font:800 21px "M PLUS Rounded 1c",sans-serif;font-variant-numeric:tabular-nums;box-shadow:inset 0 -7px 0 #0003,inset 0 3px 0 #ffffff55,0 3px 0 #0003;text-shadow:0 0 3px #000b,0 2px 0 #0007}
+.blk::before,.blk::after{content:"";position:absolute;top:-10px;width:16px;height:13px;background:var(--c);clip-path:polygon(0 100%,50% 0,100% 100%)}
+.blk::before{left:14%}.blk::after{right:14%}
+.blk:disabled{cursor:default;filter:brightness(.6) saturate(.7)}
+.blk:not(:disabled):active{transform:translateY(2px)}
+.blk:focus-visible{outline:3px solid var(--go);outline-offset:4px}
+.slot .blk{height:22px;font-size:15px;border-radius:8px;cursor:default}
+.slot .blk::before,.slot .blk::after{display:none}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#121833c4}
+.card{background:#fff8ee;color:#2a2440;border-radius:22px;padding:22px;width:min(100%,340px);text-align:center;box-shadow:0 6px 0 #0004}
+.card h2{font:400 30px "Mochiy Pop One",sans-serif;margin:0 0 8px;line-height:1.15}
+.card p{color:#5a5470;margin:0 0 16px;font-size:15px}
+.btn{width:100%;min-height:50px;border-radius:14px;border:0;font:800 17px "M PLUS Rounded 1c",sans-serif;cursor:pointer;background:var(--go);color:#2a2000;margin-top:8px;box-shadow:0 3px 0 #c99a00}
+.btn.sub{background:#ece6dc;color:#2a2440;box-shadow:0 3px 0 #cfc6b8}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.lv button{min-height:64px;border-radius:14px;border:0;background:#ece6dc;color:#2a2440;font:800 14px "M PLUS Rounded 1c",sans-serif;cursor:pointer;line-height:1.2}
+.lv button span{display:block;color:#c27c00;font-size:12px}
+.lv button:disabled{opacity:.4}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <button class="hb" id="menu">メニュー</button>
+    <h1>ねこおとし<small id="lvname">1. きのこ</small></h1>
+    <button class="hb" id="plus">枠＋1</button>
+  </header>
+  <div id="boardw"><canvas id="board"></canvas></div>
+  <div id="slots"></div>
+  <div id="cols"></div>
+</div>
+<canvas id="fx"></canvas>
+<div class="ov" id="ov" hidden></div>
+
+<script>
+{
+const LV=[
+ {name:'きのこ',seed:11,cols:4,lo:6,hi:14,pal:{s:'#7cc6ea',r:'#e2483d',w:'#f4efe6',b:'#e3ad6f',g:'#3f9a3a'},art:[
+ 'ssssssssssssssss','sssssrrrrrrsssss','sssrrrwwrrrrrsss','ssrrrwwwwrrwwrss','srrrrrwwrrrwwwrs','srwwrrrrrrrrwwrs','srwwwrrrrwrrrrrs','ssrrrrrrwwwrrrss',
+ 'sssssbbbbbbsssss','sssssbbbbbbsssss','ssssbbbbbbbbssss','ssssbbbbbbbbssss','ssgsbbbbbbbbsgss','sgggbbbbbbbbgggs','gggggggggggggggg','gggggggggggggggg']},
+ {name:'さかな',seed:23,cols:5,lo:5,hi:13,pal:{b:'#3f8fd6',o:'#ff8a2a',w:'#f4efe6',k:'#2b2b33',y:'#ffd23f',g:'#2f8f4a'},art:[
+ 'bbbbbbbbbbbbbbbb','bbbbbbbbbbbbbbbb','bbbbbbyyybbbbbbb','bbbbbyyyyybbbbbb','bbboooooooobbbyb','bboooooooooobyyb','boowkooowoooyyyb','boookooowooooyyb',
+ 'boooooooowoooyyb','bbooooooowooyyyb','bbboooooooobbyyb','bbbbbyyyybbbbbyb','bbbbbbbbbbbbbbbb','bgbbbbbbbbbbbbgb','bggbbbgbbbbbbggb','gggggggggggggggg']},
+ {name:'あかりの家',seed:37,cols:5,lo:4,hi:12,pal:{s:'#9fd6f2',r:'#c8423b',y:'#f3dca6',d:'#8a5a35',w:'#ffcf2e',k:'#7d7f86',g:'#3f9a3a'},art:[
+ 'ssssssssssssssss','ssssssssssskksss','sssssssrrrskksss','ssssssrrrrrkksss','sssssrrrrrrrssss','ssssrrrrrrrrrsss','sssrrrrrrrrrrrss','ssrrrrrrrrrrrrrs',
+ 'sssyyyyyyyyyyyss','sssywwyyyyywwyss','sssywwyyyyywwyss','sssyyyyddyyyyyss','sssyyyyddyyyyyss','gggyyyyddyyyyggg','gggggggggggggggg','gggggggggggggggg']}
+];
+const N=16,$=id=>document.getElementById(id);
+const board=$('board'),bx=board.getContext('2d'),fx=$('fx'),fxx=fx.getContext('2d'),ov=$('ov');
+let best=[];try{best=JSON.parse(localStorage.getItem('nk-best')||'[]')}catch(e){}
+let S=null,T=0;
+
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.min(255,Math.round(v*f)));return`rgb(${c})`};
+const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+// a cube can be pushed only if it is on the table edge or next to an emptied spot
+const open=(gone,i)=>{if(gone[i])return false;const x=i%N,y=(i/N)|0;return x===0||y===0||x===N-1||y===N-1||gone[i-1]||gone[i+1]||gone[i-N]||gone[i+N]};
+function pick(cells,gone,c,near){let b=-1,bd=1e9;const[nx,ny]=near||[7.5,N];for(let i=0;i<N*N;i++){if(cells[i]!==c||!open(gone,i))continue;const x=i%N,y=(i/N)|0,d=(x-nx)**2+(y-ny)**2;if(d<bd){bd=d;b=i}}return b}
+
+// columns are dealt from a real solution, so every level can be cleared
+function build(k){
+  const L=LV[k],cells=L.art.join('').split('').map(ch=>L.pal[ch]);
+  let s=L.seed;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const gone=Array(N*N).fill(false),seq=[];let left=N*N;
+  while(left){const av=[...new Set(cells.filter((c,i)=>open(gone,i)))];const c=av[(r()*av.length)|0];
+    const want=L.lo+((r()*(L.hi-L.lo+1))|0);let n=0;while(n<want){const i=pick(cells,gone,c);if(i<0)break;gone[i]=true;n++;left--}seq.push({c,n})}
+  const cols=Array.from({length:L.cols},()=>[]);
+  seq.forEach(b=>{b.col=(r()*L.cols)|0;cols[b.col].push({c:b.c,n:b.n})});
+  return{k,L,cells,gone:Array(N*N).fill(false),seen:Array(N*N).fill(false),cols,seq,slots:[],max:5,plus:false,over:false,drops:[]};
+}
+function start(k){S=build(k);ov.hidden=true;$('lvname').textContent=(k+1)+'. '+S.L.name;render()}
+
+const blk=(b,cls)=>`<button class="blk ${cls||''}" style="--c:${b.c}" ${cls==='front'?'':'disabled'}>${b.n}</button>`;
+function render(){
+  $('slots').style.gridTemplateColumns=`repeat(${S.max},minmax(0,1fr))`;
+  $('slots').innerHTML=Array.from({length:S.max},(_,i)=>`<div class="slot">${S.slots[i]?blk(S.slots[i],'in'):''}</div>`).join('');
+  $('cols').style.gridTemplateColumns=`repeat(${S.cols.length},minmax(0,1fr))`;
+  $('cols').innerHTML=S.cols.map((c,ci)=>`<div class="col" data-c="${ci}">${c.slice(0,3).map((b,j)=>blk(b,j?'':'front')).join('')}${c.length>3?`<div class="more">あと${c.length-3}</div>`:''}</div>`).join('');
+  $('plus').disabled=S.plus;
+}
+$('cols').addEventListener('click',e=>{const b=e.target.closest('.blk.front');if(!b||S.over)return;const ci=+b.parentElement.dataset.c;
+  if(S.slots.length>=S.max){const el=$('slots');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return}
+  const nb=S.cols[ci].shift();nb.cat={ph:'idle',t:0,at:null,from:null,to:null,i:-1,flip:false,hit:false};S.slots.push(nb);render()});
+$('plus').onclick=()=>{if(!S||S.plus)return;S.plus=true;S.max=6;S.stuckT=0;render()};
+$('menu').onclick=()=>menu();
+
+const cellPx=()=>board.getBoundingClientRect().width/N;
+function gridXY([x,y]){const r=board.getBoundingClientRect(),c=r.width/N;return[r.left+(x+.5)*c,r.top+(y+.5)*c]}
+function homeXY(b){const si=S.slots.indexOf(b),el=$('slots').children[si];if(!el)return[innerWidth/2,innerHeight];const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height*.42]}
+// where the cat stands to push cube i: an open neighbour, closest to where it is now
+function standFor(i,from){const x=i%N,y=(i/N)|0;let best=null,bd=1e9;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,out=nx<0||ny<0||nx>=N||ny>=N;if(!out&&!S.gone[ny*N+nx])continue;
+    const p=gridXY([nx,ny]),d=from?Math.hypot(p[0]-from[0],p[1]-from[1]):0;if(d<bd){bd=d;best=[nx,ny]}}return best}
+function nextTarget(b){if(!b.n)return false;const c=b.cat;const i=pick(S.cells,S.gone,b.c);if(i<0)return false;
+  S.gone[i]=true;b.n--;c.i=i;c.hit=false;c.from=c.pos||homeXY(b);c.to=standFor(i,c.from);c.home=false;c.ph='hop';c.t=0;return true}
+function goHome(b){const c=b.cat;c.from=c.pos;c.home=true;c.to=null;c.ph='hop';c.t=0}
+
+function step(dt){
+  T+=dt;if(!S||S.over)return;let dirty=false;
+  for(const b of S.slots){const c=b.cat;
+    if(c.ph==='idle'){c.pos=homeXY(b);if(nextTarget(b))dirty=true;continue}
+    if(c.ph==='hop'){c.t+=dt/.2;const to=c.home?homeXY(b):gridXY(c.to);const u=Math.min(1,c.t);
+      c.pos=[c.from[0]+(to[0]-c.from[0])*u,c.from[1]+(to[1]-c.from[1])*u];c.lift=Math.sin(u*Math.PI)*(c.home?26:12);
+      const tx=c.home?to[0]-c.from[0]:gridXY([c.i%N,(c.i/N)|0])[0]-c.pos[0];if(Math.abs(tx)>2)c.flip=tx<0;
+      if(c.t>=1){c.lift=0;if(c.home){c.ph='idle';c.pos=homeXY(b);if(!b.n)b.dead=true}else{c.ph='swat';c.t=0}}}
+    else if(c.ph==='swat'){c.t+=dt/.12;
+      if(c.t>=.5&&!c.hit){c.hit=true;S.seen[c.i]=true;const p=gridXY([c.i%N,(c.i/N)|0]),dx=p[0]-c.pos[0],dy=p[1]-c.pos[1],L=Math.hypot(dx,dy)||1;
+        S.drops.push({x:p[0],y:p[1],vx:dx/L*220+(Math.random()-.5)*40,vy:dy/L*220-160,r:0,vr:(Math.random()-.5)*14,c:S.cells[c.i],s:cellPx()})}
+      if(c.t>=1){if(!nextTarget(b))goHome(b);dirty=true}}
+  }
+  if(S.slots.some(b=>b.dead)){S.slots=S.slots.filter(b=>!b.dead);dirty=true}
+  if(dirty)render();
+  for(const d of S.drops){d.vy+=1100*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt}
+  S.drops=S.drops.filter(d=>d.y<innerHeight+60);
+  if(S.seen.every(Boolean)&&!S.drops.length){S.over=true;best[S.k]=1;try{localStorage.setItem('nk-best',JSON.stringify(best))}catch(e){}
+    const k=S.k;show(`<h2>机がからっぽ！</h2><p>${S.L.name}のブロックを、猫たちがぜんぶ落としました。</p>${k<LV.length-1?'<button class="btn" data-a="next">次の机へ</button>':'<p>全部の机をからっぽにしました。</p>'}<button class="btn sub" data-a="menu">メニュー</button>`);return}
+  const stuck=S.slots.length>=S.max&&!S.drops.length&&S.slots.every(b=>b.cat.ph==='idle'&&b.n&&pick(S.cells,S.gone,b.c)<0);
+  S.stuckT=stuck?(S.stuckT||0)+dt:0;
+  if(S.stuckT>.8){S.over=true;show(`<h2>手が届かない…</h2><p>座布団がいっぱいで、どの猫も落とせるブロックがありません。<br>落とせるのは端に面したブロックだけです。</p>${S.plus?'':'<button class="btn" data-a="plus">座布団を1つ増やして続ける</button>'}<button class="btn ${S.plus?'':'sub'}" data-a="retry">やり直す</button>`)}
+}
+
+function cube(ctx,x,y,s,col,a){ctx.globalAlpha=a;ctx.fillStyle=shade(col,.72);ctx.fillRect(x,y,s,s);ctx.fillStyle=col;ctx.fillRect(x,y,s,s*.82);ctx.fillStyle=shade(col,1.18);ctx.fillRect(x,y,s,s*.16);ctx.globalAlpha=1}
+function drawBoard(){
+  const d=devicePixelRatio||1,w=board.clientWidth;if(board.width!==Math.round(w*d))board.width=board.height=Math.round(w*d);
+  bx.setTransform(d,0,0,d,0,0);const c=w/N;
+  bx.fillStyle='#b97c42';bx.fillRect(0,0,w,w);
+  bx.strokeStyle='#a96f38';bx.lineWidth=1;for(let y=7;y<w;y+=13){bx.beginPath();bx.moveTo(0,y);bx.bezierCurveTo(w*.3,y+3,w*.6,y-3,w,y+1);bx.stroke()}
+  for(let i=0;i<N*N;i++){if(S.seen[i])continue;const x=(i%N)*c,y=((i/N)|0)*c;cube(bx,x+.6,y+.6,c-1.2,S.cells[i],S.gone[i]||open(S.gone,i)?1:.6)}
+}
+// a sitting cat in the block's colour; paw swings out when swatting
+function cat(ctx,x,y,s,col,flip,paw,t,halo){
+  const body=halo?'#fff':col,line=halo?'#fff':shade(col,.5),eye=lum(col)<.35?'#ffd23f':'#2a2233';
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-1:1,1);const lw=Math.max(1.2,s*.06)+(halo?4:0);ctx.lineWidth=lw;ctx.strokeStyle=line;ctx.fillStyle=body;ctx.lineJoin=ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-s*.3,s*.35);ctx.quadraticCurveTo(-s*.75,s*.3,-s*.62,-s*.05+Math.sin(t*4)*s*.06);ctx.lineWidth=s*.16+(halo?4:0);ctx.strokeStyle=line;ctx.stroke();ctx.lineWidth=s*.09;ctx.strokeStyle=body;ctx.stroke();
+  ctx.lineWidth=lw;ctx.strokeStyle=line;
+  ctx.beginPath();ctx.ellipse(0,s*.22,s*.36,s*.3,0,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-s*.27,-s*.3);ctx.lineTo(-s*.22,-s*.62);ctx.lineTo(-s*.04,-s*.42);ctx.moveTo(s*.27,-s*.3);ctx.lineTo(s*.22,-s*.62);ctx.lineTo(s*.04,-s*.42);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-s*.2,s*.3,0,7);ctx.fill();ctx.stroke();
+  if(halo){const px=s*(.2+paw*.42),py=s*(.38-paw*.42);ctx.beginPath();ctx.ellipse(px,py,s*.11,s*.09,0,0,7);ctx.fill();ctx.stroke();ctx.restore();return}
+  const blink=(t%3.2)<.12;ctx.fillStyle=eye;
+  if(blink){ctx.strokeStyle=eye;ctx.beginPath();ctx.moveTo(-s*.15,-s*.2);ctx.lineTo(-s*.05,-s*.2);ctx.moveTo(s*.05,-s*.2);ctx.lineTo(s*.15,-s*.2);ctx.stroke();ctx.strokeStyle=line}
+  else{ctx.beginPath();ctx.ellipse(-s*.1,-s*.21,s*.045,s*.07,0,0,7);ctx.ellipse(s*.1,-s*.21,s*.045,s*.07,0,0,7);ctx.fill()}
+  ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.moveTo(-s*.035,-s*.11);ctx.lineTo(s*.035,-s*.11);ctx.lineTo(0,-s*.07);ctx.fill();
+  const px=s*(.2+paw*.42),py=s*(.38-paw*.42);ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(px,py,s*.11,s*.09,0,0,7);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawFx(){
+  const d=devicePixelRatio||1;if(fx.width!==innerWidth*d||fx.height!==innerHeight*d){fx.width=innerWidth*d;fx.height=innerHeight*d}
+  fxx.setTransform(d,0,0,d,0,0);fxx.clearRect(0,0,innerWidth,innerHeight);if(!S)return;
+  const s=Math.max(30,cellPx()*1.9);
+  for(const b of S.slots){const c=b.cat;if(!c.pos)c.pos=homeXY(b);const away=c.ph!=='idle';
+    const paw=c.ph==='swat'?Math.sin(Math.min(1,c.t)*Math.PI):0;
+    if(!away){c.pos=homeXY(b)}
+    const cy=c.pos[1]-(c.lift||0)-(away?s*.15:Math.abs(Math.sin(T*2+b.n))*1.5),cs=away?s:s*.95;
+    fxx.globalAlpha=.9;cat(fxx,c.pos[0],cy,cs,b.c,c.flip,paw,T+b.n,true);fxx.globalAlpha=1;cat(fxx,c.pos[0],cy,cs,b.c,c.flip,paw,T+b.n)}
+  for(const q of S.drops){fxx.save();fxx.translate(q.x,q.y);fxx.rotate(q.r);cube(fxx,-q.s/2,-q.s/2,q.s,q.c,1);fxx.restore()}
+}
+
+function show(h){ov.innerHTML=`<div class="card">${h}</div>`;ov.hidden=false}
+function menu(){
+  if(S)S.over=true;
+  const op=Math.min(LV.length-1,best.filter(Boolean).length);
+  show(`<h2>ねこおとし</h2><p>猫ブロックをタップすると、同じ色の猫が机に飛び乗って、<b>同じ色のブロック</b>を肉球で落とします。落とせるのは<b>端に面したもの</b>だけ。座布団が埋まって動けなくなったら失敗です。</p><div class="lv">${LV.map((l,i)=>`<button data-lv="${i}" ${i>op?'disabled':''}>${i+1}. ${l.name}<span>${best[i]?'クリア':'&nbsp;'}</span></button>`).join('')}</div><button class="btn" data-lv="${op}">はじめる</button>`);
+}
+ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lv!=null)start(+b.dataset.lv);
+  else if(b.dataset.a==='next')start(S.k+1);
+  else if(b.dataset.a==='retry')start(S.k);
+  else if(b.dataset.a==='plus'){ov.hidden=true;S.over=false;S.plus=true;S.max=6;S.stuckT=0;render()}
+  else menu()});
+
+window.NK={get S(){return S}};
+let last=0;
+function loop(t){const dt=last?Math.min(.05,Math.max(0,(t-last)/1000)):0;last=t;step(dt);if(S)drawBoard();drawFx();requestAnimationFrame(loop)}
+start(0);menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

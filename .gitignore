@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+test-results/
+playwright-report/
+.dev.vars
+.DS_Store
+.claude/settings.local.json*
